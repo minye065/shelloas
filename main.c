@@ -15,6 +15,12 @@ void initConsole(void)
     printf("\033[?1049h\033[?25l\033[2J");
 }
 
+void onRoomStart(gameState *gameState)
+{
+    int count = 4 * g-roomNumber - 2 * g-roomNUmber;
+}
+
+
 int main(void)
 {
     initConsole();
