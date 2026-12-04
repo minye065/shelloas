@@ -20,6 +20,7 @@ typedef struct enemy
     int hp, maxHp;
     int hitFlashTimer;
     int attackTargetX, attackTargetY;
+    int alive;
 }enemy;
 
 typedef struct activePieces
@@ -46,7 +47,7 @@ typedef struct gameState
     int missX, missY;
     int roomNumber;
     int givenChoices[3]; // change to var later
-    Enemy enemies[MAX_ENEMIES];
+    enemy enemies[MAX_ENEMIES];
     activePieces hand[MAX_ACTIVE_PIECES];
     passivePieces backpack[MAX_PASSIVES];
 }gameState;

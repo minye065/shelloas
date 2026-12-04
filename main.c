@@ -1,9 +1,13 @@
 #include <stdio.h>
 #include <conio.h>
 #include <windows.h>
+#include "data.h"
 #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
+// C:\Users\Period6\tcc\tcc.exe -run main.c cardTriggers.c
+static int roomHeight = 12;
+static int roomWidth = 24;
 
 void initConsole(void)
 {
@@ -17,7 +21,26 @@ void initConsole(void)
 
 void onRoomStart(gameState *gameState)
 {
-    int count = 4 * g-roomNumber - 2 * g-roomNUmber;
+    int count = 4 * gameState->roomNumber - 2 * gameState->roomNumber;
+    if(count > MAX_ENEMIES) count = MAX_ENEMIES;
+
+    for(int i = 0; i < MAX_ENEMIES; i++) gameState->enemies[i].alive = 0;
+
+    for(int i = 0; i < count; i++)
+    {
+        enemy *targetEnemy = &gameState->enemies[i];
+        targetEnemy->alive = 1;
+        if(gameState->roomNumber < 4) targetEnemy->type = 1;
+        if(gameState->roomNumber > 4 && gameState->roomNumber < 8) targetEnemy->type = rand() % 2;
+        if(gameState->roomNumber > 8) targetEnemy->type = rand() % 3;
+        targetEnemy->hitFlashTimer = 0;
+        
+        do
+        {
+            targetEnemy->x = 1 + rand() % roomWidth - 2;
+            targetEnemy->y = 1 + rand() % roomHeight - 2;
+        } while(abs(targetEnemy->x - gameState->playerX) + abs(targetEnemy->y - gameState->playerY) < 4);
+    }
 }
 
 
@@ -26,9 +49,7 @@ int main(void)
     initConsole();
     int running = 1;
     int px = 10, py = 5;
-    int roomHeight = 12;
-    int roomWidth = 24;
-
+    gameState runGameState = {0};
     while(running)
     {
         while(_kbhit())
@@ -37,12 +58,16 @@ int main(void)
             if(c == 27) running = 0;
             if(c == ' ')
             {
-                
+                runGameState.hp /= 2;
+                if(runGameState.hp < 1) runGameState.hp = 1;
+                runGameState.roomNumber++;
+                onRoomStart(&runGameState);
             }
             if(c == '1')
             {
                 
             }
+            if(c == 'N') ;
             else if ((c == 'w' || c == 'W') && py > 1) { py--; }
             else if ((c == 's' || c == 'S') && py < roomHeight - 2) { py++; }
             else if ((c == 'a' || c == 'A') && px > 1) { px--; }
