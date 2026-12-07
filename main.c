@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #include <conio.h>
 #include <windows.h>
 #include "data.h"
@@ -37,8 +39,8 @@ void onRoomStart(gameState *gameState)
         
         do
         {
-            targetEnemy->x = 1 + rand() % roomWidth - 2;
-            targetEnemy->y = 1 + rand() % roomHeight - 2;
+            targetEnemy->x = (1 + rand()) % (roomWidth - 2);
+            targetEnemy->y = (1 + rand() )% (roomHeight - 2);
         } while(abs(targetEnemy->x - gameState->playerX) + abs(targetEnemy->y - gameState->playerY) < 4);
     }
 }
@@ -48,37 +50,46 @@ int main(void)
 {
     initConsole();
     int running = 1;
-    int px = 10, py = 5;
     gameState runGameState = {0};
+    runGameState.playerX = 11;
+    runGameState.playerY = 5;
+    runGameState.hp = 100;
+    runGameState.maxHp = 100;
+    runGameState.roomNumber = 1;
+    onRoomStart(&runGameState);
     while(running)
     {
         while(_kbhit())
         {
             int c = _getch();
             if(c == 27) running = 0;
-            if(c == ' ')
+            else if(c == ' ')
+            {
+
+            }
+            else if(c == '1')
+            {
+
+            }
+            else if(/*(*/c == 'N' /* || c == 'n')  && (GetAsyncKeyState(VK_SHIFT) & 0x8000) */)
             {
                 runGameState.hp /= 2;
                 if(runGameState.hp < 1) runGameState.hp = 1;
                 runGameState.roomNumber++;
+                runGameState.skipMessageTimer = 30;
                 onRoomStart(&runGameState);
             }
-            if(c == '1')
-            {
-                
-            }
-            if(c == 'N') ;
-            else if ((c == 'w' || c == 'W') && py > 1) { py--; }
-            else if ((c == 's' || c == 'S') && py < roomHeight - 2) { py++; }
-            else if ((c == 'a' || c == 'A') && px > 1) { px--; }
-            else if ((c == 'd' || c == 'D') && px < roomWidth - 2) { px++; }
+            else if ((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; }
+            else if ((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; }
+            else if ((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; }
+            else if ((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; }
         }
         printf("\033[H");
         for(int y = 0; y < roomHeight; y++)
         {
             for(int x = 0; x < roomWidth; x++)
             {
-                if(x == px && y ==py)
+                if(x == runGameState.playerX && y ==runGameState.playerY)
                 {
                     printf("\033[96m&\033[0m");
                 }
@@ -92,6 +103,17 @@ int main(void)
                 }
             }
             printf("\n");
+        }
+        printf("Room: %d | HP: %d/%d\033[K\n", runGameState.roomNumber, runGameState.hp, runGameState.maxHp);
+
+        if (runGameState.skipMessageTimer > 0)
+        {
+            printf("\033[92mRoom skipped!\033[0m\033[K\n");
+            runGameState.skipMessageTimer--;
+        }
+        else
+        {
+            printf("\033[K\n");
         }
         fflush(stdout);
         Sleep(33);

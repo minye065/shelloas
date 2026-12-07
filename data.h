@@ -47,6 +47,7 @@ typedef struct gameState
     int missX, missY;
     int roomNumber;
     int givenChoices[3]; // change to var later
+    int skipMessageTimer; // change into timers for all messages later, as 2d array or smth
     enemy enemies[MAX_ENEMIES];
     activePieces hand[MAX_ACTIVE_PIECES];
     passivePieces backpack[MAX_PASSIVES];
