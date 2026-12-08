@@ -105,7 +105,44 @@ int main(void)
             printf("\n");
         }
         printf("Room: %d | HP: %d/%d\033[K\n", runGameState.roomNumber, runGameState.hp, runGameState.maxHp);
+        printf("\033[H");
+        for (int y = 0; y < roomHeight; y++)
+        {
+            for (int x = 0; x < roomWidth; x++)
+            {
+                enemy *enemyHere = NULL;
+                for (int i = 0; i < MAX_ENEMIES; i++)
+                {
+                    if (runGameState.enemies[i].alive &&
+                        runGameState.enemies[i].x == x &&
+                        runGameState.enemies[i].y == y)
+                    {
+                        enemyHere = &runGameState.enemies[i];
+                        break;
+                    }
+                }
 
+                if (x == runGameState.playerX && y == runGameState.playerY)
+                {
+                    printf("\033[96m&\033[0m");
+                }
+                else if (enemyHere != NULL)
+                {
+                    if (enemyHere->type == NORMAL)       printf("\033[91m¢\033[0m");
+                    else if (enemyHere->type == TANK)    printf("\033[93m©\033[0m");
+                    else if (enemyHere->type == ASSASIN) printf("\033[95m£\033[0m");
+                }
+                else if (y == 0 || y == roomHeight - 1 || x == 0 || x == roomWidth - 1)
+                {
+                    printf("\033[90m█\033[0m");
+                }
+                else
+                {
+                    printf("\033[90m.\033[0m");
+                }
+            }
+            printf("\n");
+        }
         if (runGameState.skipMessageTimer > 0)
         {
             printf("\033[92mRoom skipped!\033[0m\033[K\n");
