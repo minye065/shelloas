@@ -8,7 +8,8 @@
 #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
 static int roomHeight = 13;
-static int roomWidth = 13;
+static int roomWidth = 26;
+// C:\Users\Period6\tcc\tcc.exe -run main.c cardTriggers.c
 
 void initConsole(void)
 {
@@ -44,6 +45,21 @@ void onRoomStart(gameState *gameState)
     }
 }
 
+int isTileBlocked(gameState *gameState, int x, int y)
+{
+    if(x <= 0 || x>= roomWidth - 1 || y<= 0 || y>= roomHeight - 1) return 1;
+    if(x == gameState->playerX && y == gameState->playerY) return 1;
+    for(int i = 0; i < MAX_ENEMIES; i++)
+    {
+        if(gameState->enemies[i].alive && gameState->enemies[i].x == x && gameState->enemies[i].y == y) return 1;
+        return 0;
+    }
+}
+
+int enemyMove(gameState *gameState, enemy *e, int targetX, int targetY)
+{
+    if(targetX == 0)
+}
 
 int main(void)
 {
