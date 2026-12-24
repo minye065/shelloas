@@ -52,13 +52,122 @@ int isTileBlocked(gameState *gameState, int x, int y)
     for(int i = 0; i < MAX_ENEMIES; i++)
     {
         if(gameState->enemies[i].alive && gameState->enemies[i].x == x && gameState->enemies[i].y == y) return 1;
-        return 0;
     }
+    return 0;
 }
 
 int enemyMove(gameState *gameState, enemy *e, int targetX, int targetY)
 {
-    if(targetX == 0)
+    if(targetX == 0 && targetY == 0) return 0;
+    if(!isTileBlocked(gameState, e->x + targetX, e->y + targetY))
+    {
+        e->x += targetX;
+        e->y += targetY;
+        return 1;
+    }
+    if(targetX != 0 && !isTileBlocked(gameState, e->x + targetX, e->y))
+    {
+        e->y += targetY;
+        return 1;
+    }
+    if(targetX != 0 && !isTileBlocked(gameState, e->x, e->y + targetY))
+    {
+        e->y += targetY;
+        return 1;
+    }
+}
+
+void normalAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTargetY)
+{
+    int distanceToPlayerX = gameState->playerX - e->x;
+    int distanceToPlayerY = gameState->playerY - e->y;
+    *moveTargetX = 0;
+    *moveTargetY = 0;
+
+    if(abs(distanceToPlayerX) > abs(distanceToPlayerY))
+    {
+        *moveTargetX = (distanceToPlayerX > 0) ? 1 : (distanceToPlayerX < 0 ? -1 : 0);
+    }
+    else
+    {
+        *moveTargetY = (distanceToPlayerY > 0) ? 1 : (distanceToPlayerY < 0 ? -1 : 0);
+    }
+}
+
+void tankAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTargetY)
+{
+    int distanceToPlayerX = gameState->playerX - e->x;
+    int distanceToPlayerY = gameState->playerY - e->y;
+    int doIReallyWantToMove = 0;
+    *moveTargetX = 0;
+    *moveTargetY = 0;
+
+    if(e->data.tank.lastMovedCounter > 2)
+    {
+        doIReallyWantToMove = 1;
+    }
+    else
+    {
+        if(e->data.tank.lastMovedCounter == 0)
+        {
+            doIReallyWantToMove = ((rand() % 5) > 1) ? 0 : 1;
+        }
+        else
+        {
+            doIReallyWantToMove = ((rand() % 6) > 2) ? 0 : 1;
+        }
+    }
+
+    if(doIReallyWantToMove == 1)
+    {
+        e->data.tank.lastMovedCounter = 0;
+        if(abs(distanceToPlayerX) > abs(distanceToPlayerY))
+        {
+            *moveTargetX = (distanceToPlayerX > 0) ? 1 : (distanceToPlayerX < 0 ? -1 : 0);
+        }
+        else
+        {
+            *moveTargetY = (distanceToPlayerY > 0) ? 1 : (distanceToPlayerY < 0 ? -1 : 0);
+        }
+    }
+    else
+    {
+        e->data.tank.lastMovedCounter++;
+    }
+}
+
+void assasinAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTargetY)
+{
+    int worthIt = 0;
+    int distanceToPlayerX = gameState->playerX - e->x;
+    int distanceToPlayerY = gameState->playerY - e->y;
+    *moveTargetX = 0;
+    *moveTargetY = 0;
+
+    if(gameState->enemiesAlive > 5)
+    {
+        worthIt = 1;
+    }
+    else if(gameState->enemiesAlive > 2)
+    {
+        worthIt = (rand() % 2 == 1) ? 0 : 1;
+    }
+
+    if(worthIt == 1)
+    {
+        if(abs(distanceToPlayerX) > abs(distanceToPlayerY))
+        {
+            *moveTargetX = (distanceToPlayerX > 0) ? 1 : (distanceToPlayerX < 0 ? -1 : 0);
+        }
+        else
+        {
+            *moveTargetY = (distanceToPlayerY > 0) ? 1 : (distanceToPlayerY < 0 ? -1 : 0);
+        }
+    }
+    else
+    {
+        e->alive = 0;
+    }
 }
 
 int main(void)

@@ -12,6 +12,21 @@ typedef enum enemyType
     ASSASIN,
 } enemyType;
 
+typedef struct normalData
+{
+
+}normalData;
+
+typedef struct tankData
+{
+    int lastMovedCounter;
+}tankData;
+
+typedef struct assasinData
+{
+    int disappearanceResolved;
+}assasinData;
+
 typedef struct enemy
 {
     int id;
@@ -21,6 +36,12 @@ typedef struct enemy
     int hitFlashTimer;
     int attackTargetX, attackTargetY;
     int alive;
+    union data
+    {
+        normalData;
+        tankData;
+        assasinData;
+    }data;
 }enemy;
 
 typedef struct activePieces
@@ -48,6 +69,7 @@ typedef struct gameState
     int roomNumber;
     int givenChoices[3]; // change to var later
     int skipMessageTimer; // change into timers for all messages later, as 2d array or smth
+    int enemiesAlive;
     enemy enemies[MAX_ENEMIES];
     activePieces hand[MAX_ACTIVE_PIECES];
     passivePieces backpack[MAX_PASSIVES];
