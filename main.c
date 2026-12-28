@@ -10,6 +10,15 @@
 static int roomHeight = 13;
 static int roomWidth = 26;
 // C:\Users\Period6\tcc\tcc.exe -run main.c cardTriggers.c
+//& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1" -SkipAutomaticLocation
+//cl main.c cardTriggers.c /Fe:main.exe; if ($?) { .\main.exe }
+
+#ifndef ENABLE_QUICK_EDIT_MODE
+#define ENABLE_QUICK_EDIT_MODE 0x0040
+#endif
+#ifndef ENABLE_EXTENDED_FLAGS
+#define ENABLE_EXTENDED_FLAGS 0x0080
+#endif
 
 void initConsole(void)
 {
@@ -18,6 +27,12 @@ void initConsole(void)
     DWORD dwMode = 0;
     GetConsoleMode(hOut, &dwMode);
     SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD inMode = 0;
+    GetConsoleMode(hIn, &inMode);
+    inMode &= ~ENABLE_QUICK_EDIT_MODE;
+    inMode |= ENABLE_EXTENDED_FLAGS;
+    SetConsoleMode(hIn, inMode);
     printf("\033[?1049h\033[?25l\033[2J");
 }
 
@@ -25,6 +40,7 @@ void onRoomStart(gameState *gameState)
 {
     int count = 4 * gameState->roomNumber - 2 * gameState->roomNumber;
     if(count > MAX_ENEMIES) count = MAX_ENEMIES;
+    gameState->enemiesAlive = count;
 
     for(int i = 0; i < MAX_ENEMIES; i++) gameState->enemies[i].alive = 0;
 
@@ -67,14 +83,15 @@ int enemyMove(gameState *gameState, enemy *e, int targetX, int targetY)
     }
     if(targetX != 0 && !isTileBlocked(gameState, e->x + targetX, e->y))
     {
-        e->y += targetY;
+        e->x += targetX;
         return 1;
     }
-    if(targetX != 0 && !isTileBlocked(gameState, e->x, e->y + targetY))
+    if(targetY != 0 && !isTileBlocked(gameState, e->x, e->y + targetY))
     {
         e->y += targetY;
         return 1;
     }
+    return 0;
 }
 
 void normalAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTargetY)
@@ -167,6 +184,38 @@ void assasinAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTarget
     else
     {
         e->alive = 0;
+        e->data.assasin.disappearanceResolved = 1;
+    }
+}
+
+void onPlayerTurnComplete(gameState *gameState)
+{
+    for(int i = 0; i < MAX_ENEMIES; i++)
+    {
+        if(gameState->enemies[i].alive != 1) continue;
+        int moveTargetX = 100;
+        int moveTargetY = 100;
+        if(gameState->enemies[i].type == NORMAL)
+        {
+            normalAI(gameState, &gameState->enemies[i], &moveTargetX, &moveTargetY);
+        }
+        else if(gameState->enemies[i].type == TANK)
+        {
+            tankAI(gameState, &gameState->enemies[i], &moveTargetX, &moveTargetY);
+        }
+        else if(gameState->enemies[i].type == ASSASIN)
+        {
+            assasinAI(gameState, &gameState->enemies[i], &moveTargetX, &moveTargetY);
+        }
+        if(moveTargetX == 100)
+        {
+            moveTargetX = gameState->enemies[i].x;
+        }
+        else if(moveTargetY == 100)
+        {
+            moveTargetY = gameState->enemies[i].y;
+        }
+        enemyMove(gameState, &gameState->enemies[i], moveTargetX, moveTargetY);
     }
 }
 
@@ -204,10 +253,10 @@ int main(void)
                 runGameState.skipMessageTimer = 30;
                 onRoomStart(&runGameState);
             }
-            else if((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; }
-            else if((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; }
-            else if((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; }
-            else if((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; }
+            else if((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; onPlayerTurnComplete(&runGameState);}
+            else if((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; onPlayerTurnComplete(&runGameState);}
+            else if((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; onPlayerTurnComplete(&runGameState);}
+            else if((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; onPlayerTurnComplete(&runGameState);}
         }
         printf("\033[H");
         for(int y = 0; y < roomHeight; y++)

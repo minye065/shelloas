@@ -14,7 +14,7 @@ typedef enum enemyType
 
 typedef struct normalData
 {
-
+    int trySomethingNew;
 }normalData;
 
 typedef struct tankData
@@ -38,9 +38,9 @@ typedef struct enemy
     int alive;
     union data
     {
-        normalData;
-        tankData;
-        assasinData;
+        normalData normal;
+        tankData tank;
+        assasinData assasin;
     }data;
 }enemy;
 
