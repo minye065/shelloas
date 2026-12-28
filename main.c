@@ -36,6 +36,20 @@ void initConsole(void)
     printf("\033[?1049h\033[?25l\033[2J");
 }
 
+enemy *enemyAt(gameState *gameState, int x, int y)
+{
+    for(int i = 0; i < MAX_ENEMIES; i++)
+    {
+        if(gameState.enemies[i].alive &&
+            gameState.enemies[i].x == x &&
+            gameState.enemies[i].y == y)
+        {
+            return &gameState->enemies[i];
+        }
+    }
+    return(NULL);
+}
+
 void onRoomStart(gameState *gameState)
 {
     int count = 4 * gameState->roomNumber - 2 * gameState->roomNumber;
@@ -51,13 +65,28 @@ void onRoomStart(gameState *gameState)
         if(gameState->roomNumber <= 4) targetEnemy->type = NORMAL;
         else if(gameState->roomNumber <= 8) targetEnemy->type = rand() % 2;
         else targetEnemy->type = rand() % 3;
+        targetEnemy->data = (union data){0};
         targetEnemy->hitFlashTimer = 0;
-        
         do
         {
             targetEnemy->x = 1 + rand() % (roomWidth - 2);
             targetEnemy->y = 1 + rand() % (roomHeight - 2);
         } while(abs(targetEnemy->x - gameState->playerX) + abs(targetEnemy->y - gameState->playerY) < 4);
+        if(targetEnemy->type == NORMAL)
+        {
+            targetEnemy->maxHp = targetEnemy->data.normal.baseStartingHealth;
+            targetEnemy->hp = 2;
+        }
+        if(targetEnemy->type == TANK)
+        {
+            targetEnemy->maxHp = targetEnemy->data.tank.baseStartingHealth;
+            targetEnemy->hp = 4;
+        }
+        if(targetEnemy->type == ASSASIN)
+        {
+            targetEnemy->maxHp = targetEnemy->data.assasin.baseStartingHealth;
+            targetEnemy->hp = 1;
+        }
     }
 }
 
@@ -185,6 +214,7 @@ void assasinAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTarget
     {
         e->alive = 0;
         e->data.assasin.disappearanceResolved = 1;
+        gameState->enemiesAlive--;
     }
 }
 
@@ -207,22 +237,42 @@ void onPlayerTurnComplete(gameState *gameState)
         {
             assasinAI(gameState, &gameState->enemies[i], &moveTargetX, &moveTargetY);
         }
-        if(moveTargetX == 100)
-        {
-            moveTargetX = gameState->enemies[i].x;
-        }
-        else if(moveTargetY == 100)
-        {
-            moveTargetY = gameState->enemies[i].y;
-        }
         enemyMove(gameState, &gameState->enemies[i], moveTargetX, moveTargetY);
     }
 }
 
-int main(void)
+int handleOnPlayerMove(gameState* gameState)
+{
+    while(_kbhit())
+    {
+        int c = _getch();
+        if(c == 27) running = 0;
+        else if(c == ' ')
+        {
+
+        }
+        else if(c == '1')
+        {
+
+        }
+        else if(c == 'N')
+        {
+            runGameState.hp /= 2;
+            if(runGameState.hp < 1) runGameState.hp = 1;
+            runGameState.roomNumber++;
+            runGameState.skipMessageTimer = 30;
+            onRoomStart(&runGameState);
+        }
+        else if((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; onPlayerTurnComplete(&runGameState);}
+        else if((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; onPlayerTurnComplete(&runGameState);}
+        else if((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; onPlayerTurnComplete(&runGameState);}
+        else if((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; onPlayerTurnComplete(&runGameState);}
+    }
+}
+
+gameState initGame()
 {
     initConsole();
-    srand((unsigned)time(NULL));
     int running = 1;
     gameState runGameState = {0};
     runGameState.playerX = 6;
@@ -230,51 +280,22 @@ int main(void)
     runGameState.hp = 100;
     runGameState.maxHp = 100;
     runGameState.roomNumber = 1;
+}
+
+int main(void)
+{
+    srand((unsigned)time(NULL));
+    gameState* runGameState = initGame();
     onRoomStart(&runGameState);
     while(running)
     {
-        while(_kbhit())
-        {
-            int c = _getch();
-            if(c == 27) running = 0;
-            else if(c == ' ')
-            {
-
-            }
-            else if(c == '1')
-            {
-
-            }
-            else if(c == 'N')
-            {
-                runGameState.hp /= 2;
-                if(runGameState.hp < 1) runGameState.hp = 1;
-                runGameState.roomNumber++;
-                runGameState.skipMessageTimer = 30;
-                onRoomStart(&runGameState);
-            }
-            else if((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; onPlayerTurnComplete(&runGameState);}
-            else if((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; onPlayerTurnComplete(&runGameState);}
-            else if((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; onPlayerTurnComplete(&runGameState);}
-            else if((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; onPlayerTurnComplete(&runGameState);}
-        }
+        handleOnPlayerMove(&runGameState);
         printf("\033[H");
         for(int y = 0; y < roomHeight; y++)
         {
+            enemy *enemyHere = enemyAt(&runGameState, x, y);
             for(int x = 0; x < roomWidth; x++)
             {
-                enemy *enemyHere = NULL;
-                for(int i = 0; i < MAX_ENEMIES; i++)
-                {
-                    if(runGameState.enemies[i].alive &&
-                       runGameState.enemies[i].x == x &&
-                       runGameState.enemies[i].y == y)
-                    {
-                        enemyHere = &runGameState.enemies[i];
-                        break;
-                    }
-                }
-
                 if(x == runGameState.playerX && y == runGameState.playerY)
                 {
                     printf("\033[96m&\033[0m");
