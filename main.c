@@ -37,20 +37,6 @@ void initConsole(void)
     printf("\033[?1049h\033[?25l\033[2J");
 }
 
-enemy *enemyAt(gameState *gameState, int x, int y)
-{
-    for(int i = 0; i < MAX_ENEMIES; i++)
-    {
-        if(gameState->enemies[i].alive &&
-            gameState->enemies[i].x == x &&
-            gameState->enemies[i].y == y)
-        {
-            return &gameState->enemies[i];
-        }
-    }
-    return(NULL);
-}
-
 void onRoomStart(gameState *gameState)
 {
     int count = 4 * gameState->roomNumber - 2 * gameState->roomNumber;
@@ -219,6 +205,19 @@ void assasinAI(gameState *gameState, enemy *e, int *moveTargetX, int *moveTarget
     }
 }
 
+enemy *enemyAt(gameState *gameState, int x, int y)
+{
+    for(int i = 0; i < MAX_ENEMIES; i++)
+    {
+        if(gameState->enemies[i].alive &&
+            gameState->enemies[i].x == x &&
+            gameState->enemies[i].y == y)
+        {
+            return &gameState->enemies[i];
+        }
+    }
+    return(NULL);
+}
 void onPlayerTurnComplete(gameState *gameState)
 {
     for(int i = 0; i < MAX_ENEMIES; i++)
@@ -241,15 +240,73 @@ void onPlayerTurnComplete(gameState *gameState)
         enemyMove(gameState, &gameState->enemies[i], moveTargetX, moveTargetY);
     }
 }
+void render(gameState* gameState)
+{
+    const char* compass[3] = {"\\|/", "-&-", "/|\\"};
+    printf("\033[H");
+    for(int y = 0; y < roomHeight; y++)
+    {
+        for(int x = 0; x < roomWidth; x++)
+        {
+            enemy *enemyHere = enemyAt(gameState, x, y);
+            if((x == gameState->playerX) && (y == gameState->playerY))
+            {
+                printf("\033[96m&\033[0m");
+            }
+            else if(enemyHere != NULL)
+            {
+                if(enemyHere->type == NORMAL) printf("\033[91m¢\033[0m");
+                else if(enemyHere->type == TANK) printf("\033[93m©\033[0m");
+                else if(enemyHere->type == ASSASIN) printf("\033[95m£\033[0m");
+            }
+            else if((y == 0) || (y == roomHeight - 1) || (x == 0) || (x == roomWidth - 1))
+            {
+                printf("\033[90m█\033[0m");
+            }
+            else
+            {
+                printf("\033[90m.\033[0m");
+            }
+        }
+        int yOffset = y - roomHeight / 2;
+        if((yOffset >= -1) && (yOffset <= 1))
+        {
+            printf("  ");
+            for(int col = 0; col < 3; col++)
+            {
+                int xOffset = col - 1;
+                const char* color = "\033[90m";
+                if(xOffset == 0 && yOffset == 0) color = "\033[90m";
+                else if(xOffset == gameState->attackX && yOffset == gameState->attackY) color = "\033[91m";
+                printf("%s%c\033[0m ", color, compass[yOffset + 1][col]);
+            }
+        }
+        printf("\n");
+    }
+    printf("Room: %d | HP: %d/%d\033[K\n", gameState->roomNumber, gameState->hp, gameState->maxHp);
+    if(gameState->skipMessageTimer > 0)
+    {
+        printf("\033[92mRoom skipped!\033[0m\033[K\n");
+    }
+    else
+    {
+        printf("\033[K\n");
+    }
+    fflush(stdout);
+}
 
-void handleOnPlayerAttack(gameState* gameState)
+
+int handleOnPlayerAttack(gameState* gameState)
 {
     int x = 0;
     int y = 0;
+    gameState->attackX = 0;
+    gameState->attackY = 0;
+    render(gameState);
     while((x == 0) && (y == 0))
     {
         int c = _getch();
-        if(c == ' ') return;
+        if(c == ' ') return 1;
         else if(c == 'q') {x = -1; y = -1;}
         else if(c == 'w') {x = 0; y = -1;}
         else if(c == 'e') {x = 1; y = -1;}
@@ -258,6 +315,18 @@ void handleOnPlayerAttack(gameState* gameState)
         else if(c == 'x') {x = 0; y = 1;}
         else if(c == 'z') {x = -1; y = 1;}
         else if(c == 'a') {x = -1; y = 0;}
+        else if(c == 'N')
+        {
+            gameState->hp /= 2;
+            if(gameState->hp < 1) gameState->hp = 1;
+            gameState->roomNumber++;
+            gameState->skipMessageTimer = 30;
+            onRoomStart(gameState);
+            return 0;
+        }
+        else if(c == 27) {running = 0; return 0;}
+        gameState->attackX = x;
+        gameState->attackY = y;
     }
     enemy *target = enemyAt(gameState, gameState->playerX + x, gameState->playerY + y);
     if(target == NULL)
@@ -275,6 +344,7 @@ void handleOnPlayerAttack(gameState* gameState)
             gameState->enemiesAlive--;
         }
     }
+    return 1;
 }
 
 void handleOnPlayerMove(gameState* gameState)
@@ -303,29 +373,38 @@ void handleOnPlayerMove(gameState* gameState)
         {
             if(isTileBlocked(gameState, gameState->playerX, gameState->playerY - 1) == 0) gameState->playerY--;
             gameState->faceDirection = UP;
-            handleOnPlayerAttack(gameState);
-            onPlayerTurnComplete(gameState);
+            if(handleOnPlayerAttack(gameState))
+            {
+                onPlayerTurnComplete(gameState);
+            }
         }
         else if((c == 's' || c == 'S') && gameState->playerY < roomHeight - 2) {
             if(isTileBlocked(gameState, gameState->playerX, gameState->playerY + 1) == 0) gameState->playerY++;
             gameState->faceDirection = DOWN;
-            handleOnPlayerAttack(gameState);
-            onPlayerTurnComplete(gameState);
+            if(handleOnPlayerAttack(gameState))
+            {
+                onPlayerTurnComplete(gameState);
+            }
         }
         else if((c == 'a' || c == 'A') && gameState->playerX > 1) {
             if(isTileBlocked(gameState, gameState->playerX - 1, gameState->playerY) == 0) gameState->playerX--;
             gameState->faceDirection = LEFT;
-            handleOnPlayerAttack(gameState);
-            onPlayerTurnComplete(gameState);
+            if(handleOnPlayerAttack(gameState))
+            {
+                onPlayerTurnComplete(gameState);
+            }
         }
         else if((c == 'd' || c == 'D') && gameState->playerX < roomWidth - 2) {
             if(isTileBlocked(gameState, gameState->playerX + 1, gameState->playerY) == 0) gameState->playerX++;
             gameState->faceDirection = RIGHT;
-            handleOnPlayerAttack(gameState);
-            onPlayerTurnComplete(gameState);
+            if(handleOnPlayerAttack(gameState))
+            {
+                onPlayerTurnComplete(gameState);
+            }
         }
     }
 }
+
 
 gameState initGame()
 {
@@ -348,48 +427,11 @@ int main(void)
     gameState runGameState = initGame();
     onRoomStart(&runGameState);
 
-
     while(running)
     {
         handleOnPlayerMove(&runGameState);
-        printf("\033[H");
-        for(int y = 0; y < roomHeight; y++)
-        {
-            for(int x = 0; x < roomWidth; x++)
-            {
-                enemy *enemyHere = enemyAt(&runGameState, x, y);
-                if(x == runGameState.playerX && y == runGameState.playerY)
-                {
-                    printf("\033[96m&\033[0m");
-                }
-                else if(enemyHere != NULL)
-                {
-                    if(enemyHere->type == NORMAL) printf("\033[91m¢\033[0m");
-                    else if(enemyHere->type == TANK) printf("\033[93m©\033[0m");
-                    else if(enemyHere->type == ASSASIN) printf("\033[95m£\033[0m");
-                }
-                else if(y == 0 || y == roomHeight - 1 || x == 0 || x == roomWidth - 1)
-                {
-                    printf("\033[90m█\033[0m");
-                }
-                else
-                {
-                    printf("\033[90m.\033[0m");
-                }
-            }
-            printf("\n");
-        }
-        printf("Room: %d | HP: %d/%d\033[K\n", runGameState.roomNumber, runGameState.hp, runGameState.maxHp);
-        if(runGameState.skipMessageTimer > 0)
-        {
-            printf("\033[92mRoom skipped!\033[0m\033[K\n");
-            runGameState.skipMessageTimer--;
-        }
-        else
-        {
-            printf("\033[K\n");
-        }
-        fflush(stdout);
+        render(&runGameState);
+        if(runGameState.skipMessageTimer > 0) runGameState.skipMessageTimer--; // add handling for timers
         Sleep(33);
     }
     printf("\033[?25h\033[?1049l");

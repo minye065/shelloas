@@ -78,6 +78,7 @@ typedef struct gameState
     int damage, baseDamage;
     int missAnimTimer;
     int missX, missY;
+    int attackX, attackY;
     int roomNumber;
     int givenChoices[3]; // change to var later
     int skipMessageTimer; // change into timers for all messages later, as 2d array or smth
