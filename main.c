@@ -243,6 +243,12 @@ void onPlayerTurnComplete(gameState *gameState)
 void render(gameState* gameState)
 {
     const char* compass[3] = {"\\|/", "-&-", "/|\\"};
+    const char* slashes[3][3] =
+    {
+        {"◜", "◠", "◝"},
+        {"(", " ", ")"},
+        {"◟", "◡", "◞"}
+    };
     printf("\033[H");
     for(int y = 0; y < roomHeight; y++)
     {
@@ -255,9 +261,16 @@ void render(gameState* gameState)
             }
             else if(enemyHere != NULL)
             {
-                if(enemyHere->type == NORMAL) printf("\033[91m¢\033[0m");
-                else if(enemyHere->type == TANK) printf("\033[93m©\033[0m");
-                else if(enemyHere->type == ASSASIN) printf("\033[95m£\033[0m");
+                const char* color = "\033[91m";
+                const char* symbol = "£";
+                if(enemyHere->type == NORMAL) { symbol = "¢";}
+                else if(enemyHere->type == TANK) { symbol = "©";}
+                if(enemyHere->hitFlashTimer > 0) color = "\033[94m";
+                printf("%s%s\033[0m", color, symbol);
+            }
+            else if(gameState->missAnimTimer > 0 && x == gameState->missX && y == gameState->missY)
+            {
+                printf("\033[97m%s\033[0m", slashes[gameState->attackY + 1][gameState->attackX + 1]);
             }
             else if((y == 0) || (y == roomHeight - 1) || (x == 0) || (x == roomWidth - 1))
             {
@@ -276,8 +289,7 @@ void render(gameState* gameState)
             {
                 int xOffset = col - 1;
                 const char* color = "\033[90m";
-                if(xOffset == 0 && yOffset == 0) color = "\033[90m";
-                else if(xOffset == gameState->attackX && yOffset == gameState->attackY) color = "\033[91m";
+                if((gameState->isAttacking || gameState->attackTimer > 0) && xOffset == gameState->attackX && yOffset == gameState->attackY) color = "\033[91m";
                 printf("%s%c\033[0m ", color, compass[yOffset + 1][col]);
             }
         }
@@ -303,10 +315,10 @@ int handleOnPlayerAttack(gameState* gameState)
     gameState->attackX = 0;
     gameState->attackY = 0;
     render(gameState);
-    while((x == 0) && (y == 0))
+    while(1)
     {
         int c = _getch();
-        if(c == ' ') return 1;
+        if(c == ' ') break;
         else if(c == 'q') {x = -1; y = -1;}
         else if(c == 'w') {x = 0; y = -1;}
         else if(c == 'e') {x = 1; y = -1;}
@@ -327,17 +339,20 @@ int handleOnPlayerAttack(gameState* gameState)
         else if(c == 27) {running = 0; return 0;}
         gameState->attackX = x;
         gameState->attackY = y;
+        render(gameState);
     }
+    if((x == 0) && (y == 0)) return 1;
     enemy *target = enemyAt(gameState, gameState->playerX + x, gameState->playerY + y);
     if(target == NULL)
     {
-        gameState->missAnimTimer = 8;
+        gameState->missAnimTimer = 4;
         gameState->missX = gameState->playerX + x;
         gameState->missY = gameState->playerY + y;
     }
     else
     {
         target->hp -= gameState->damage;
+        target->hitFlashTimer = 2;
         if(target->hp <= 0)
         {
             target->alive = 0;
@@ -355,7 +370,12 @@ void handleOnPlayerMove(gameState* gameState)
         if(c == 27) running = 0;
         else if(c == ' ')
         {
-
+            gameState->isAttacking = 1;
+            if(handleOnPlayerAttack(gameState))
+            {
+                onPlayerTurnComplete(gameState);
+            }
+            gameState->isAttacking = 0;
         }
         else if(c == '1')
         {
@@ -373,34 +393,25 @@ void handleOnPlayerMove(gameState* gameState)
         {
             if(isTileBlocked(gameState, gameState->playerX, gameState->playerY - 1) == 0) gameState->playerY--;
             gameState->faceDirection = UP;
-            if(handleOnPlayerAttack(gameState))
-            {
-                onPlayerTurnComplete(gameState);
-            }
+            onPlayerTurnComplete(gameState);
         }
         else if((c == 's' || c == 'S') && gameState->playerY < roomHeight - 2) {
             if(isTileBlocked(gameState, gameState->playerX, gameState->playerY + 1) == 0) gameState->playerY++;
             gameState->faceDirection = DOWN;
-            if(handleOnPlayerAttack(gameState))
-            {
-                onPlayerTurnComplete(gameState);
-            }
+            onPlayerTurnComplete(gameState);
+
         }
         else if((c == 'a' || c == 'A') && gameState->playerX > 1) {
             if(isTileBlocked(gameState, gameState->playerX - 1, gameState->playerY) == 0) gameState->playerX--;
             gameState->faceDirection = LEFT;
-            if(handleOnPlayerAttack(gameState))
-            {
-                onPlayerTurnComplete(gameState);
-            }
+            onPlayerTurnComplete(gameState);
+
         }
         else if((c == 'd' || c == 'D') && gameState->playerX < roomWidth - 2) {
             if(isTileBlocked(gameState, gameState->playerX + 1, gameState->playerY) == 0) gameState->playerX++;
             gameState->faceDirection = RIGHT;
-            if(handleOnPlayerAttack(gameState))
-            {
-                onPlayerTurnComplete(gameState);
-            }
+            onPlayerTurnComplete(gameState);
+
         }
     }
 }
@@ -430,8 +441,18 @@ int main(void)
     while(running)
     {
         handleOnPlayerMove(&runGameState);
+        if(runGameState.enemiesAlive == 0)
+        {
+            runGameState.roomNumber++;
+            onRoomStart(&runGameState);
+        }        
         render(&runGameState);
         if(runGameState.skipMessageTimer > 0) runGameState.skipMessageTimer--; // add handling for timers
+        if(runGameState.missAnimTimer > 0) runGameState.missAnimTimer--;
+        for(int i = 0; i < MAX_ENEMIES; i++)
+        {
+            if(runGameState.enemies[i].hitFlashTimer > 0) runGameState.enemies[i].hitFlashTimer--;
+        }
         Sleep(33);
     }
     printf("\033[?25h\033[?1049l");
