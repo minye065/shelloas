@@ -12,19 +12,30 @@ typedef enum enemyType
     ASSASIN,
 } enemyType;
 
+typedef enum directions
+{
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT,
+} directions;
+
 typedef struct normalData
 {
     int trySomethingNew;
+    int baseStartingHealth;
 }normalData;
 
 typedef struct tankData
 {
     int lastMovedCounter;
+    int baseStartingHealth;
 }tankData;
 
 typedef struct assasinData
 {
     int disappearanceResolved;
+    int baseStartingHealth;
 }assasinData;
 
 typedef struct enemy
@@ -62,8 +73,9 @@ typedef struct passivePieces
 typedef struct gameState
 {
     int playerX, playerY;
-    int faceDirection;
+    directions faceDirection;
     int hp, maxHp;
+    int damage, baseDamage;
     int missAnimTimer;
     int missX, missY;
     int roomNumber;

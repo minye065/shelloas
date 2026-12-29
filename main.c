@@ -9,6 +9,7 @@
 #endif
 static int roomHeight = 13;
 static int roomWidth = 26;
+static int running = 0;
 // C:\Users\Period6\tcc\tcc.exe -run main.c cardTriggers.c
 //& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1" -SkipAutomaticLocation
 //cl main.c cardTriggers.c /Fe:main.exe; if ($?) { .\main.exe }
@@ -40,9 +41,9 @@ enemy *enemyAt(gameState *gameState, int x, int y)
 {
     for(int i = 0; i < MAX_ENEMIES; i++)
     {
-        if(gameState.enemies[i].alive &&
-            gameState.enemies[i].x == x &&
-            gameState.enemies[i].y == y)
+        if(gameState->enemies[i].alive &&
+            gameState->enemies[i].x == x &&
+            gameState->enemies[i].y == y)
         {
             return &gameState->enemies[i];
         }
@@ -241,7 +242,42 @@ void onPlayerTurnComplete(gameState *gameState)
     }
 }
 
-int handleOnPlayerMove(gameState* gameState)
+void handleOnPlayerAttack(gameState* gameState)
+{
+    int x = 0;
+    int y = 0;
+    while((x == 0) && (y == 0))
+    {
+        int c = _getch();
+        if(c == ' ') return;
+        else if(c == 'q') {x = -1; y = -1;}
+        else if(c == 'w') {x = 0; y = -1;}
+        else if(c == 'e') {x = 1; y = -1;}
+        else if(c == 'd') {x = 1; y = 0;}
+        else if(c == 'c') {x = 1; y = 1;}
+        else if(c == 'x') {x = 0; y = 1;}
+        else if(c == 'z') {x = -1; y = 1;}
+        else if(c == 'a') {x = -1; y = 0;}
+    }
+    enemy *target = enemyAt(gameState, gameState->playerX + x, gameState->playerY + y);
+    if(target == NULL)
+    {
+        gameState->missAnimTimer = 8;
+        gameState->missX = gameState->playerX + x;
+        gameState->missY = gameState->playerY + y;
+    }
+    else
+    {
+        target->hp -= gameState->damage;
+        if(target->hp <= 0)
+        {
+            target->alive = 0;
+            gameState->enemiesAlive--;
+        }
+    }
+}
+
+void handleOnPlayerMove(gameState* gameState)
 {
     while(_kbhit())
     {
@@ -257,45 +293,71 @@ int handleOnPlayerMove(gameState* gameState)
         }
         else if(c == 'N')
         {
-            runGameState.hp /= 2;
-            if(runGameState.hp < 1) runGameState.hp = 1;
-            runGameState.roomNumber++;
-            runGameState.skipMessageTimer = 30;
-            onRoomStart(&runGameState);
+            gameState->hp /= 2;
+            if(gameState->hp < 1) gameState->hp = 1;
+            gameState->roomNumber++;
+            gameState->skipMessageTimer = 30;
+            onRoomStart(gameState);
         }
-        else if((c == 'w' || c == 'W') && runGameState.playerY > 1) { runGameState.playerY--; onPlayerTurnComplete(&runGameState);}
-        else if((c == 's' || c == 'S') && runGameState.playerY < roomHeight - 2) { runGameState.playerY++; onPlayerTurnComplete(&runGameState);}
-        else if((c == 'a' || c == 'A') && runGameState.playerX > 1) { runGameState.playerX--; onPlayerTurnComplete(&runGameState);}
-        else if((c == 'd' || c == 'D') && runGameState.playerX < roomWidth - 2) { runGameState.playerX++; onPlayerTurnComplete(&runGameState);}
+        else if((c == 'w' || c == 'W') && gameState->playerY > 1)
+        {
+            if(isTileBlocked(gameState, gameState->playerX, gameState->playerY - 1) == 0) gameState->playerY--;
+            gameState->faceDirection = UP;
+            handleOnPlayerAttack(gameState);
+            onPlayerTurnComplete(gameState);
+        }
+        else if((c == 's' || c == 'S') && gameState->playerY < roomHeight - 2) {
+            if(isTileBlocked(gameState, gameState->playerX, gameState->playerY + 1) == 0) gameState->playerY++;
+            gameState->faceDirection = DOWN;
+            handleOnPlayerAttack(gameState);
+            onPlayerTurnComplete(gameState);
+        }
+        else if((c == 'a' || c == 'A') && gameState->playerX > 1) {
+            if(isTileBlocked(gameState, gameState->playerX - 1, gameState->playerY) == 0) gameState->playerX--;
+            gameState->faceDirection = LEFT;
+            handleOnPlayerAttack(gameState);
+            onPlayerTurnComplete(gameState);
+        }
+        else if((c == 'd' || c == 'D') && gameState->playerX < roomWidth - 2) {
+            if(isTileBlocked(gameState, gameState->playerX + 1, gameState->playerY) == 0) gameState->playerX++;
+            gameState->faceDirection = RIGHT;
+            handleOnPlayerAttack(gameState);
+            onPlayerTurnComplete(gameState);
+        }
     }
 }
 
 gameState initGame()
 {
     initConsole();
-    int running = 1;
     gameState runGameState = {0};
     runGameState.playerX = 6;
     runGameState.playerY = 6;
     runGameState.hp = 100;
     runGameState.maxHp = 100;
     runGameState.roomNumber = 1;
+    runGameState.baseDamage = 1;
+    runGameState.damage = runGameState.baseDamage;
+    return runGameState;
 }
 
 int main(void)
 {
+    running = 1;
     srand((unsigned)time(NULL));
-    gameState* runGameState = initGame();
+    gameState runGameState = initGame();
     onRoomStart(&runGameState);
+
+
     while(running)
     {
         handleOnPlayerMove(&runGameState);
         printf("\033[H");
         for(int y = 0; y < roomHeight; y++)
         {
-            enemy *enemyHere = enemyAt(&runGameState, x, y);
             for(int x = 0; x < roomWidth; x++)
             {
+                enemy *enemyHere = enemyAt(&runGameState, x, y);
                 if(x == runGameState.playerX && y == runGameState.playerY)
                 {
                     printf("\033[96m&\033[0m");
