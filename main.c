@@ -226,9 +226,9 @@ void onPlayerTurnComplete(gameState *gameState)
         enemy *enemy = &gameState->enemies[i];
         if(abs(gameState->playerX - enemy->x) <= 1 && (abs(gameState->playerY - enemy->y)) <= 1)
         {
-            if(enemy->type == NORMAL) gameState->hp -= enemy.normal.baseStartingDamage;
-            else if(enemy->type == TANK) gameState->hp -= enemy.tank.baseStartingDamage;
-            else if(enemy->type == ASSASIN) gameState->hp -= enemy.assasin.baseStartingDamage;
+            if(enemy->type == NORMAL) gameState->hp -= enemy->data.normal.baseStartingDamage;
+            else if(enemy->type == TANK) gameState->hp -= enemy->data.tank.baseStartingDamage;
+            else if(enemy->type == ASSASIN) gameState->hp -= enemy->data.assasin.baseStartingDamage;
         }
 
         int moveTargetX = 100;
