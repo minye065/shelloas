@@ -23,19 +23,19 @@ typedef enum directions
 typedef struct normalData
 {
     int trySomethingNew;
-    int baseStartingHealth;
+    int baseStartingDamage;
 }normalData;
 
 typedef struct tankData
 {
     int lastMovedCounter;
-    int baseStartingHealth;
+    int baseStartingDamage;
 }tankData;
 
 typedef struct assasinData
 {
     int disappearanceResolved;
-    int baseStartingHealth;
+    int baseStartingDamage;
 }assasinData;
 
 typedef struct enemy

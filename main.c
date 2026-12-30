@@ -61,18 +61,18 @@ void onRoomStart(gameState *gameState)
         } while(abs(targetEnemy->x - gameState->playerX) + abs(targetEnemy->y - gameState->playerY) < 4);
         if(targetEnemy->type == NORMAL)
         {
-            targetEnemy->maxHp = targetEnemy->data.normal.baseStartingHealth;
             targetEnemy->hp = 2;
+            targetEnemy->data.normal.baseStartingDamage = 2;
         }
         if(targetEnemy->type == TANK)
         {
-            targetEnemy->maxHp = targetEnemy->data.tank.baseStartingHealth;
             targetEnemy->hp = 4;
+            targetEnemy->data.normal.baseStartingDamage = 1;
         }
         if(targetEnemy->type == ASSASIN)
         {
-            targetEnemy->maxHp = targetEnemy->data.assasin.baseStartingHealth;
             targetEnemy->hp = 1;
+            targetEnemy->data.normal.baseStartingDamage = 10;
         }
     }
 }
@@ -223,6 +223,14 @@ void onPlayerTurnComplete(gameState *gameState)
     for(int i = 0; i < MAX_ENEMIES; i++)
     {
         if(gameState->enemies[i].alive != 1) continue;
+        enemy *enemy = &gameState->enemies[i];
+        if(abs(gameState->playerX - enemy->x) <= 1 && (abs(gameState->playerY - enemy->y)) <= 1)
+        {
+            if(enemy->type == NORMAL) gameState->hp -= enemy.normal.baseStartingDamage;
+            else if(enemy->type == TANK) gameState->hp -= enemy.tank.baseStartingDamage;
+            else if(enemy->type == ASSASIN) gameState->hp -= enemy.assasin.baseStartingDamage;
+        }
+
         int moveTargetX = 100;
         int moveTargetY = 100;
         if(gameState->enemies[i].type == NORMAL)
