@@ -315,7 +315,6 @@ void render(gameState* gameState)
     fflush(stdout);
 }
 
-
 int handleOnPlayerAttack(gameState* gameState)
 {
     int x = 0;
@@ -424,7 +423,6 @@ void handleOnPlayerMove(gameState* gameState)
     }
 }
 
-
 gameState initGame()
 {
     initConsole();
@@ -439,6 +437,11 @@ gameState initGame()
     return runGameState;
 }
 
+void onPlayerLoss(gameState* gameState)
+{
+    running = 0;
+}
+
 int main(void)
 {
     running = 1;
@@ -449,6 +452,10 @@ int main(void)
     while(running)
     {
         handleOnPlayerMove(&runGameState);
+        if(runGameState.hp <= 0)
+        {
+            onPlayerLoss(&runGameState);
+        }
         if(runGameState.enemiesAlive == 0)
         {
             runGameState.roomNumber++;
