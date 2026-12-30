@@ -10,6 +10,10 @@
 static int roomHeight = 13;
 static int roomWidth = 26;
 static int running = 0;
+//0 = exit
+//1 = running game
+//2 = redo state
+
 // C:\Users\Period6\tcc\tcc.exe -run main.c cardTriggers.c
 //& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1" -SkipAutomaticLocation
 //cl main.c cardTriggers.c /Fe:main.exe; if ($?) { .\main.exe }
@@ -439,7 +443,7 @@ gameState initGame()
 
 void onPlayerLoss(gameState* gameState)
 {
-    running = 0;
+    running = 2;
 }
 
 int main(void)
@@ -449,26 +453,37 @@ int main(void)
     gameState runGameState = initGame();
     onRoomStart(&runGameState);
 
-    while(running)
+    while(running != 0)
     {
-        handleOnPlayerMove(&runGameState);
-        if(runGameState.hp <= 0)
+        while(running == 1)
         {
-            onPlayerLoss(&runGameState);
+            handleOnPlayerMove(&runGameState);
+            if(runGameState.hp <= 0)
+            {
+                onPlayerLoss(&runGameState);
+            }
+            if(runGameState.enemiesAlive == 0)
+            {
+                runGameState.roomNumber++;
+                onRoomStart(&runGameState);
+            }        
+            render(&runGameState);
+            if(runGameState.skipMessageTimer > 0) runGameState.skipMessageTimer--; // add handling for timers
+            if(runGameState.missAnimTimer > 0) runGameState.missAnimTimer--;
+            for(int i = 0; i < MAX_ENEMIES; i++)
+            {
+                if(runGameState.enemies[i].hitFlashTimer > 0) runGameState.enemies[i].hitFlashTimer--;
+            }
+            Sleep(33);
         }
-        if(runGameState.enemiesAlive == 0)
+        if(running == 2)
         {
-            runGameState.roomNumber++;
+            //handle redo
+            int c = _getch();
+            if(c == 'r') running = 1;
+            runGameState = initGame();
             onRoomStart(&runGameState);
-        }        
-        render(&runGameState);
-        if(runGameState.skipMessageTimer > 0) runGameState.skipMessageTimer--; // add handling for timers
-        if(runGameState.missAnimTimer > 0) runGameState.missAnimTimer--;
-        for(int i = 0; i < MAX_ENEMIES; i++)
-        {
-            if(runGameState.enemies[i].hitFlashTimer > 0) runGameState.enemies[i].hitFlashTimer--;
         }
-        Sleep(33);
     }
     printf("\033[?25h\033[?1049l");
     return 0;
